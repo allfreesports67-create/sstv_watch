@@ -10,7 +10,6 @@ const HERO_INTERVAL = 6000;
 const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
-const watchPath = (m) => `https://sstv-watch.sstv1.workers.dev/watch/${encodeURIComponent(m.url || eventSlug(m.eventName))}/`;
 
 function imageMarkup(url, alt, className = "") {
   const safe = safeUrl(url);
@@ -27,19 +26,17 @@ function matchArt(match) {
   return `<div class="art">${image || logos || `<span class="art-fallback">${esc(match.category)}</span>`}<span class="play" aria-hidden="true">▶</span></div>`;
 }
 
-function matchCard(match, isLinked = false) {
+function matchCard(match) {
   const label = match.status === "LIVE" ? "Live" : "Upcoming";
   const metadata = match.status === "LIVE"
     ? esc(match.category)
     : `${esc(match.category)} <span aria-hidden="true">/</span> ${label}`;
   const content = `${matchArt(match)}<h3>${esc(match.title)}</h3><p>${metadata}</p>`;
-  return isLinked
-    ? `<a class="card" href="${watchPath(match)}" aria-label="Watch ${esc(match.title)}">${content}</a>`
-    : `<article class="card">${content}</article>`;
+  return `<a class="card" href="${watchPageUrl(match, primaryStreamSource(match))}" aria-label="Watch ${esc(match.title)}">${content}</a>`;
 }
 
 function heroDestination(item) {
-  return { href: watchPath(item), external: false };
+  return { href: watchPageUrl(item, primaryStreamSource(item)), external: false };
 }
 
 function heroSlides() {
@@ -110,7 +107,7 @@ function renderChannels() {
               const content = `<div class="channel-art">${channel.logo ? imageMarkup(channel.logo, channel.name, "channel-logo") : `<span class="channel-fallback">${esc(channel.name.charAt(0))}</span>`}</div>
                 <h3>${esc(channel.name)}</h3><p>Live TV</p>`;
               return channel.url
-                ? `<a class="channel-card" href="/watch/${encodeURIComponent(channel.url)}" aria-label="Watch ${esc(channel.name)}">${content}</a>`
+                ? `<a class="channel-card" href="${watchPageUrl(channel, primaryStreamSource(channel))}" aria-label="Watch ${esc(channel.name)}">${content}</a>`
                 : `<article class="channel-card">${content}</article>`;
             }).join("")}
           </div>
@@ -131,13 +128,12 @@ function renderHome() {
     groups.get(category).push(match);
   });
   const categorySections = Array.from(groups, ([category, items]) => {
-    const isLinked = ["american football", "basketball"].includes(category.trim().toLowerCase());
-    return `<section class="content-section"><div class="section-heading"><span class="eyebrow"></span><h2>${esc(category)}</h2></div><div class="grid">${items.map(match => matchCard(match, isLinked)).join("")}</div></section>`;
+    return `<section class="content-section"><div class="section-heading"><span class="eyebrow"></span><h2>${esc(category)}</h2></div><div class="grid">${items.map(matchCard).join("")}</div></section>`;
   });
 
   app.innerHTML = `${renderHero()}
     <section id="live" class="content-section"><div class="section-heading"><h2>Live matches</h2></div>
-      ${live.length ? `<div class="grid live-grid">${live.map(match => matchCard(match, true)).join("")}</div>` : '<p class="state">No live matches right now.</p>'}</section>
+      ${live.length ? `<div class="grid live-grid">${live.map(matchCard).join("")}</div>` : '<p class="state">No live matches right now.</p>'}</section>
     <div id="categories">${categorySections.join("")}
       ${groupedMatches.length ? "" : '<p class="state">No live or upcoming matches are listed.</p>'}</div>
     ${renderChannels()}`;
