@@ -12,7 +12,7 @@ const safeStreamUrl = value => {
   }
 };
 const sourceSlug = name => String(name ?? '').trim().replace(/\s+/g, '-');
-const streamPath = (match, source) => `/watch/${encodeURIComponent(match.url || eventSlug(match.eventName))}/${encodeURIComponent(sourceSlug(source?.name))}`;
+const streamPath = (match, source) => watchPageUrl(match, source);
 
 function liveMatchCard(match) {
   const logos = (match.logos || []).map(url => safeUrl(url)).filter(Boolean).slice(0, 2);
