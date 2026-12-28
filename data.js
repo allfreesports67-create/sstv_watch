@@ -1,8 +1,23 @@
 const MATCHES_URL = 'https://raw.githubusercontent.com/allfreesports67-create/sports_data/main/sports-data.json';
 const CHANNELS_URL = 'https://tim-streams.com/api/channels';
+const WATCH_BASE_URL = 'https://sstv-watch.sstv1.workers.dev';
 
 function eventSlug(eventName) {
   return String(eventName ?? '').trim().replace(/\s+/g, '-');
+}
+
+function watchPageUrl(item, source) {
+  const itemSlug = item.url || eventSlug(item.eventName || item.name);
+  const sourceSlug = source?.name ? String(source.name).trim().replace(/\s+/g, '-') : '';
+  const path = `/watch/${encodeURIComponent(itemSlug)}${sourceSlug ? `/${encodeURIComponent(sourceSlug)}` : ''}`;
+  return `${WATCH_BASE_URL}${path}`;
+}
+
+function primaryStreamSource(item) {
+  const sources = Array.isArray(item.streamSources) && item.streamSources.length
+    ? item.streamSources
+    : Array.isArray(item.dashSources) ? item.dashSources : [];
+  return sources[0];
 }
 
 async function fetchJson(url) {
